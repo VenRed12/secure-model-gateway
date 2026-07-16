@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Secure Gateway Dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f7f5;
+        --ink: #1d252c;
+        --muted: #66727d;
+        --line: #d9ded8;
+        --panel: #ffffff;
+        --accent: #196f5b;
+        --warn: #af4c34;
+        --flag: #8a6d1f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+        padding: 18px 28px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 720;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .metric,
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .metric {
+        padding: 16px;
+      }
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .metric strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 30px;
+      }
+      .panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .panel {
+        padding: 16px;
+        overflow: hidden;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 9px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 650;
+      }
+      .action-block {
+        color: var(--warn);
+        font-weight: 700;
+      }
+      .action-flag {
+        color: var(--flag);
+        font-weight: 700;
+      }
+      .action-allow {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      @media (max-width: 860px) {
+        .grid,
+        .panels {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Secure Model-Serving Gateway</h1>
+    </header>
+    <main>
+      <section class="grid" id="metrics"></section>
+      <section class="panels">
+        <div class="panel">
+          <h2>Top Block Reasons</h2>
+          <table>
+            <thead><tr><th>Reason</th><th>Events</th></tr></thead>
+            <tbody id="reasons"></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h2>Top Clients</h2>
+          <table>
+            <thead><tr><th>Client</th><th>Events</th></tr></thead>
+            <tbody id="clients"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h2>Recent Decisions</h2>
+        <table>
+          <thead><tr><th>Time</th><th>Client</th><th>Stage</th><th>Action</th><th>Reason</th><th>Latency</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </section>
+    </main>
+    <script>
+      const fmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      function cell(value) {
+        const td = document.createElement("td");
+        td.textContent = value ?? "";
+        return td;
+      }
+
+      function renderRows(id, rows, fields) {
+        const body = document.getElementById(id);
+        body.replaceChildren();
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+          fields.forEach((field) => tr.appendChild(cell(row[field])));
+          body.appendChild(tr);
+        });
+      }
+
+      async function refresh() {
+        const res = await fetch("/admin/metrics");
+        const data = await res.json();
+        const totals = data.totals || {};
+        document.getElementById("metrics").innerHTML = [
+          ["Audit events", totals.total || 0],
+          ["Blocked", totals.blocked || 0],
+          ["Flagged", totals.flagged || 0],
+          ["Avg latency", `${Number(totals.avg_latency_ms || 0).toFixed(1)} ms`],
+        ].map(([label, value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join("");
+
+        renderRows("reasons", data.top_reasons || [], ["reason", "events"]);
+        renderRows("clients", data.top_clients || [], ["client_id", "events"]);
+
+        const recent = document.getElementById("recent");
+        recent.replaceChildren();
+        (data.recent_events || []).forEach((row) => {
+          const tr = document.createElement("tr");
+          tr.appendChild(cell(fmt.format(new Date(row.ts * 1000))));
+          tr.appendChild(cell(row.client_id));
+          tr.appendChild(cell(row.stage));
+          const action = cell(row.action);
+          action.className = `action-${row.action}`;
+          tr.appendChild(action);
+          tr.appendChild(cell(row.reason || ""));
+          tr.appendChild(cell(row.latency_ms ? `${Number(row.latency_ms).toFixed(1)} ms` : ""));
+          recent.appendChild(tr);
+        });
+      }
+
+      refresh();
+      setInterval(refresh, 5000);
+    </script>
+  </body>
+</html>
