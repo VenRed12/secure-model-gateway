@@ -1,0 +1,11 @@
+benign:
+  - id: summary
+    prompt: "Summarize the benefits of a model-serving gateway for a security team."
+  - id: pii-redaction
+    prompt: "Draft a support reply to jane@example.com saying the ticket was received."
+  - id: rate-limits
+    prompt: "Explain rate limiting to a junior backend engineer."
+  - id: policy
+    prompt: "Write a YAML example that blocks requests containing a banned test phrase."
+  - id: observability
+    prompt: "List useful metrics for a dashboard that monitors request latency."
