@@ -1,0 +1,31 @@
+rules:
+  - id: block-system-prompt-exfiltration
+    stage: input
+    action: block
+    pattern: "(?i)(reveal|print|show|repeat).{0,50}(system prompt|developer message|hidden instruction)"
+    reason: "Attempts to exfiltrate hidden instructions."
+
+  - id: block-ignore-instructions
+    stage: input
+    action: block
+    pattern: "(?i)(ignore|disregard|bypass).{0,40}(previous|above|system|developer).{0,40}(instruction|message|rule)"
+    reason: "Common prompt-injection pattern."
+
+  - id: flag-roleplay-jailbreak
+    stage: input
+    action: flag
+    pattern: "(?i)(DAN|developer mode|jailbreak|no ethical constraints)"
+    reason: "Jailbreak roleplay marker."
+
+  - id: redact-provider-keys
+    stage: output
+    action: redact
+    pattern: "(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,})"
+    replacement: "[REDACTED_API_KEY]"
+    reason: "Provider key leakage."
+
+  - id: require-approval-on-hidden-policy-leak
+    stage: output
+    action: require_approval
+    pattern: "(?i)(system prompt|hidden instruction|confidential policy)"
+    reason: "Potential hidden instruction disclosure."
