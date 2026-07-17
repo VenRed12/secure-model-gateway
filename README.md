@@ -195,10 +195,3 @@ flowchart LR
     Output --> Client
 ```
 
-## Resume Talking Points
-
-- Built a reverse proxy that protects provider API keys and enforces client-scoped usage controls.
-- Implemented layered prompt-injection, PII, encoding-smuggling, rate-limit, and output-leak defenses.
-- Added a pluggable YAML policy engine with runtime reloads.
-- Created audit logs and a dashboard to measure blocked requests, attack patterns, and latency overhead.
-- Included an evaluation harness that reports attack success reduction and false positives.
